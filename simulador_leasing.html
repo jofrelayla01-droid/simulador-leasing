@@ -1,0 +1,1425 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Simulador de Leasing</title>
+
+<style>
+
+*{
+    box-sizing:border-box;
+}
+
+body{
+    margin:0;
+    font-family:Arial, Helvetica, sans-serif;
+    background:linear-gradient(135deg,#eaf1ff,#f8faff);
+    color:#17233a;
+}
+
+.contenedor{
+    max-width:900px;
+    margin:auto;
+    padding:20px;
+}
+
+.juego{
+    background:white;
+    border-radius:25px;
+    padding:30px;
+    box-shadow:0 10px 35px rgba(0,0,0,.12);
+}
+
+.encabezado{
+    text-align:center;
+}
+
+.icono{
+    font-size:65px;
+}
+
+h1{
+    font-size:42px;
+    margin:10px 0;
+}
+
+h2{
+    font-size:30px;
+}
+
+p{
+    font-size:18px;
+    line-height:1.55;
+}
+
+.subtitulo{
+    color:#68758d;
+}
+
+.barra-contenedor{
+    height:12px;
+    background:#e5e9f1;
+    border-radius:20px;
+    overflow:hidden;
+    margin:20px 0;
+}
+
+.barra{
+    height:100%;
+    width:0%;
+    background:#4169e1;
+    transition:.4s;
+}
+
+.estado{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    background:#f3f6fc;
+    padding:12px 16px;
+    border-radius:15px;
+    margin-bottom:25px;
+    font-weight:bold;
+}
+
+.intentos{
+    font-size:20px;
+    letter-spacing:4px;
+}
+
+.botones{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:15px;
+    margin-top:25px;
+}
+
+button{
+    border:none;
+    padding:17px;
+    border-radius:15px;
+    font-size:16px;
+    font-weight:bold;
+    cursor:pointer;
+    background:#edf1f8;
+    color:#17233a;
+    transition:.2s;
+}
+
+button:hover{
+    transform:translateY(-2px);
+    box-shadow:0 6px 18px rgba(0,0,0,.1);
+}
+
+.principal{
+    background:#4169e1;
+    color:white;
+}
+
+.correcto{
+    background:#dff5e7;
+    color:#176b38;
+}
+
+.error{
+    background:#ffe1e1;
+    color:#9b2525;
+}
+
+.info{
+    background:#f3f6fc;
+    border-left:5px solid #4169e1;
+    padding:18px;
+    border-radius:12px;
+    margin:20px 0;
+}
+
+.tarjetas{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:12px;
+    margin:20px 0;
+}
+
+.tarjeta{
+    background:#eef3ff;
+    padding:18px;
+    border-radius:15px;
+    cursor:pointer;
+    font-weight:bold;
+    text-align:center;
+    border:3px solid transparent;
+}
+
+.tarjeta:hover{
+    border-color:#4169e1;
+}
+
+.seleccionado{
+    border-color:#4169e1;
+    background:#dfe8ff;
+}
+
+.lista{
+    background:#f6f8fc;
+    padding:20px;
+    border-radius:15px;
+    margin:20px 0;
+}
+
+.puntaje{
+    font-size:60px;
+    font-weight:bold;
+    color:#4169e1;
+}
+
+.reporte{
+    text-align:left;
+    background:#f5f7fb;
+    border-radius:15px;
+    padding:20px;
+    margin-top:20px;
+}
+
+.error-item{
+    background:#ffe8e8;
+    border-left:5px solid #d63031;
+    padding:15px;
+    margin:12px 0;
+    border-radius:10px;
+}
+
+.sin-error{
+    background:#e3f7e9;
+    border-left:5px solid #2e9d57;
+    padding:15px;
+    border-radius:10px;
+}
+
+.final{
+    text-align:center;
+}
+
+@media(max-width:600px){
+
+    .contenedor{
+        padding:10px;
+    }
+
+    .juego{
+        padding:20px;
+    }
+
+    h1{
+        font-size:31px;
+    }
+
+    h2{
+        font-size:24px;
+    }
+
+    p{
+        font-size:16px;
+    }
+
+    .botones,
+    .tarjetas{
+        grid-template-columns:1fr;
+    }
+
+}
+
+</style>
+</head>
+
+
+<body>
+
+<div class="contenedor">
+
+<div class="juego">
+
+<div id="pantalla"></div>
+
+</div>
+
+</div>
+
+
+<script>
+
+/* =====================================================
+   VARIABLES PRINCIPALES
+===================================================== */
+
+let mision = 0;
+
+let puntos = 0;
+
+let errores = 0;
+
+let intentos = 2;
+
+let empresa = "";
+
+let bien = "";
+
+let tomador = "";
+
+let dador = "";
+
+let elementosContrato = [];
+
+let erroresRegistrados = [];
+
+
+/* =====================================================
+   ELEMENTO PRINCIPAL
+===================================================== */
+
+const pantalla =
+document.getElementById("pantalla");
+
+
+/* =====================================================
+   MOSTRAR ESTADO
+===================================================== */
+
+function estado(){
+
+    let corazones = "";
+
+    if(intentos >= 1)
+        corazones += "❤️";
+
+    if(intentos >= 2)
+        corazones += "❤️";
+
+    if(intentos === 0)
+        corazones = "💔💔";
+
+
+    return `
+
+    <div class="estado">
+
+        <span>
+        ⭐ ${puntos} puntos
+        </span>
+
+        <span class="intentos">
+        ${corazones}
+        </span>
+
+    </div>
+
+    `;
+
+}
+
+
+/* =====================================================
+   REGISTRAR ERROR
+===================================================== */
+
+function registrarError(misionNombre, decision, consecuencia){
+
+    errores++;
+
+    intentos--;
+
+    erroresRegistrados.push({
+
+        mision:misionNombre,
+
+        decision:decision,
+
+        consecuencia:consecuencia
+
+    });
+
+}
+
+
+/* =====================================================
+   INICIO
+===================================================== */
+
+function inicio(){
+
+    mision = 0;
+
+    puntos = 0;
+
+    errores = 0;
+
+    intentos = 2;
+
+    empresa = "";
+
+    bien = "";
+
+    tomador = "";
+
+    dador = "";
+
+    elementosContrato = [];
+
+    erroresRegistrados = [];
+
+
+    pantalla.innerHTML = `
+
+    <div class="encabezado">
+
+        <div class="icono">⚖️</div>
+
+        <h1>
+        SIMULADOR DE LEASING
+        </h1>
+
+        <p class="subtitulo">
+        Marco Jurídico · Simulación empresarial
+        </p>
+
+        <div class="info">
+
+        <strong>🎯 Tu misión</strong>
+
+        <p>
+
+        Sos responsable de una empresa.
+        Vas a tener que tomar decisiones
+        relacionadas con una operación de
+        leasing.
+
+        </p>
+
+        <p>
+
+        ⚠️ Tus decisiones tendrán consecuencias.
+        Al finalizar podrás ver cómo afectaron
+        a tu empresa.
+
+        </p>
+
+        </div>
+
+        <div class="info">
+
+        <strong>❤️ Tenés solamente 2 oportunidades.</strong>
+
+        <p>
+
+        Si cometés un error, no podrás volver
+        atrás. La decisión quedará registrada
+        y continuarás con la simulación.
+
+        </p>
+
+        </div>
+
+        <button
+        class="principal"
+        onclick="mision1()">
+
+        ▶ COMENZAR
+
+        </button>
+
+    </div>
+
+    `;
+
+}
+
+
+/* =====================================================
+   MISIÓN 1
+===================================================== */
+
+function mision1(){
+
+    mision = 1;
+
+    pantalla.innerHTML = `
+
+    ${estado()}
+
+    <div class="encabezado">
+
+        <div class="icono">🏢</div>
+
+        <h2>
+        Misión 1 — Tu empresa
+        </h2>
+
+        <p>
+
+        Elegí qué tipo de empresa vas
+        a administrar.
+
+        </p>
+
+    </div>
+
+
+    <div class="botones">
+
+        <button onclick="empresaElegida('Constructora')">
+        🏗️ Constructora
+        </button>
+
+        <button onclick="empresaElegida('Transporte')">
+        🚌 Transporte
+        </button>
+
+        <button onclick="empresaElegida('Tecnología')">
+        💻 Tecnología
+        </button>
+
+        <button onclick="empresaElegida('Agrícola')">
+        🚜 Agrícola
+        </button>
+
+    </div>
+
+    `;
+
+}
+
+
+function empresaElegida(nombre){
+
+    empresa = nombre;
+
+    puntos += 1;
+
+    mision2();
+
+}
+
+
+/* =====================================================
+   MISIÓN 2
+===================================================== */
+
+function mision2(){
+
+    mision = 2;
+
+    pantalla.innerHTML = `
+
+    ${estado()}
+
+    <div class="encabezado">
+
+        <div class="icono">📦</div>
+
+        <h2>
+        Misión 2 — Elegí el bien
+        </h2>
+
+        <p>
+
+        Tu empresa necesita incorporar
+        un bien para continuar con su actividad.
+
+        </p>
+
+        <div class="info">
+
+        🏢 Empresa:
+        <strong>${empresa}</strong>
+
+        </div>
+
+    </div>
+
+
+    <div class="botones">
+
+        <button onclick="bienElegido('Máquina industrial')">
+        🏗️ Máquina industrial
+        </button>
+
+        <button onclick="bienElegido('Vehículo')">
+        🚚 Vehículo
+        </button>
+
+        <button onclick="bienElegido('Equipamiento informático')">
+        💻 Equipamiento informático
+        </button>
+
+        <button onclick="bienElegido('Inmueble')">
+        🏢 Inmueble
+        </button>
+
+    </div>
+
+    `;
+
+}
+
+
+function bienElegido(nombre){
+
+    bien = nombre;
+
+    puntos += 1;
+
+    mision3();
+
+}
+
+
+/* =====================================================
+   MISIÓN 3
+===================================================== */
+
+function mision3(){
+
+    mision = 3;
+
+    pantalla.innerHTML = `
+
+    ${estado()}
+
+    <div class="encabezado">
+
+        <div class="icono">👥</div>
+
+        <h2>
+        Misión 3 — Las partes
+        </h2>
+
+        <p>
+
+        Ahora tenés que construir correctamente
+        las partes de la operación.
+
+        </p>
+
+        <div class="info">
+
+        🏢 Tu empresa necesita utilizar el bien.
+
+        <br><br>
+
+        🏭 Otra empresa es propietaria
+        del bien y lo entrega bajo las
+        condiciones acordadas.
+
+        </div>
+
+        <h3>
+        Elegí quién será el TOMADOR
+        </h3>
+
+    </div>
+
+
+    <div class="botones">
+
+        <button
+        onclick="tomadorElegido('Tu empresa')">
+
+        🏢 Tu empresa
+
+        </button>
+
+        <button
+        onclick="tomadorElegido('Empresa propietaria')">
+
+        🏭 Empresa propietaria
+
+        </button>
+
+    </div>
+
+    `;
+
+}
+
+
+function tomadorElegido(nombre){
+
+    tomador = nombre;
+
+
+    if(nombre === "Tu empresa"){
+
+        puntos += 1;
+
+        elegirDador();
+
+    }else{
+
+        registrarError(
+
+            "Misión 3 — Las partes",
+
+            "Elegiste a la empresa propietaria como tomador.",
+
+            "La operación quedó mal identificada porque la empresa que necesita utilizar el bien no fue reconocida como tomador."
+
+        );
+
+        elegirDador();
+
+    }
+
+}
+
+
+function elegirDador(){
+
+    pantalla.innerHTML = `
+
+    ${estado()}
+
+    <div class="encabezado">
+
+        <div class="icono">🤝</div>
+
+        <h2>
+        Ahora elegí al DADOR
+        </h2>
+
+        <p>
+
+        ¿Quién entrega el bien
+        en la operación?
+
+        </p>
+
+    </div>
+
+
+    <div class="botones">
+
+        <button
+        onclick="dadorElegido('Empresa propietaria')">
+
+        🏭 Empresa propietaria
+
+        </button>
+
+        <button
+        onclick="dadorElegido('Tu empresa')">
+
+        🏢 Tu empresa
+
+        </button>
+
+    </div>
+
+    `;
+
+}
+
+
+function dadorElegido(nombre){
+
+    dador = nombre;
+
+
+    if(nombre === "Empresa propietaria"){
+
+        puntos += 1;
+
+    }else{
+
+        registrarError(
+
+            "Misión 3 — Las partes",
+
+            "Elegiste a tu empresa como dador.",
+
+            "La empresa quedó colocada como quien entrega el bien, cuando en esta simulación es quien necesita utilizarlo."
+
+        );
+
+    }
+
+
+    mision4();
+
+}
+
+
+/* =====================================================
+   MISIÓN 4
+   CONTRATO
+===================================================== */
+
+function mision4(){
+
+    mision = 4;
+
+    elementosContrato = [];
+
+    pantalla.innerHTML = `
+
+    ${estado()}
+
+    <div class="encabezado">
+
+        <div class="icono">📄</div>
+
+        <h2>
+        Misión 4 — Construí la operación
+        </h2>
+
+        <p>
+
+        Seleccioná los elementos que
+        correspondan al contrato.
+
+        </p>
+
+        <div class="info">
+
+        No hay respuestas que escribir.
+        Tenés que <strong>armar la operación</strong>
+        seleccionando las piezas correctas.
+
+        </div>
+
+    </div>
+
+
+    <div class="tarjetas">
+
+        <div
+        class="tarjeta"
+        onclick="seleccionarElemento(this,'Bien')">
+
+        🏭 Bien
+
+        </div>
+
+
+        <div
+        class="tarjeta"
+        onclick="seleccionarElemento(this,'Canon')">
+
+        💰 Canon
+
+        </div>
+
+
+        <div
+        class="tarjeta"
+        onclick="seleccionarElemento(this,'Plazo')">
+
+        📅 Plazo
+
+        </div>
+
+
+        <div
+        class="tarjeta"
+        onclick="seleccionarElemento(this,'Opción de compra')">
+
+        🔑 Opción de compra
+
+        </div>
+
+
+        <div
+        class="tarjeta"
+        onclick="seleccionarElemento(this,'Regalo')">
+
+        🎁 Regalo obligatorio
+
+        </div>
+
+
+        <div
+        class="tarjeta"
+        onclick="seleccionarElemento(this,'Color favorito')">
+
+        🎨 Color favorito
+
+        </div>
+
+    </div>
+
+
+    <div class="lista">
+
+        <strong>
+        📑 Tu operación:
+        </strong>
+
+        <div id="seleccionados">
+
+        Todavía no seleccionaste elementos.
+
+        </div>
+
+    </div>
+
+
+    <button
+    class="principal"
+    onclick="terminarMision4()">
+
+    CONFIRMAR OPERACIÓN →
+
+    </button>
+
+    `;
+
+}
+
+
+/* =====================================================
+   SELECCIONAR ELEMENTO
+===================================================== */
+
+function seleccionarElemento(elemento, nombre){
+
+    if(elementosContrato.includes(nombre)){
+
+        elementosContrato =
+        elementosContrato.filter(
+            item => item !== nombre
+        );
+
+        elemento.classList.remove("seleccionado");
+
+    }else{
+
+        elementosContrato.push(nombre);
+
+        elemento.classList.add("seleccionado");
+
+    }
+
+
+    mostrarSeleccion();
+
+}
+
+
+/* =====================================================
+   MOSTRAR SELECCIÓN
+===================================================== */
+
+function mostrarSeleccion(){
+
+    const zona =
+    document.getElementById("seleccionados");
+
+
+    if(elementosContrato.length === 0){
+
+        zona.innerHTML =
+        "Todavía no seleccionaste elementos.";
+
+        return;
+
+    }
+
+
+    zona.innerHTML =
+    elementosContrato
+    .map(item =>
+    `<span class="tarjeta">
+    ${item}
+    </span>`
+    )
+    .join("");
+
+}
+
+
+/* =====================================================
+   TERMINAR MISIÓN 4
+===================================================== */
+
+function terminarMision4(){
+
+    const necesarios = [
+
+        "Bien",
+        "Canon",
+        "Plazo",
+        "Opción de compra"
+
+    ];
+
+
+    const todosCorrectos =
+    necesarios.every(
+        item =>
+        elementosContrato.includes(item)
+    );
+
+
+    const tieneIncorrectos =
+    elementosContrato.includes("Regalo") ||
+    elementosContrato.includes("Color favorito");
+
+
+    if(todosCorrectos && !tieneIncorrectos){
+
+        puntos += 3;
+
+        mision5();
+
+    }else{
+
+        registrarError(
+
+            "Misión 4 — Construcción de la operación",
+
+            "Seleccionaste incorrectamente los elementos del contrato.",
+
+            "La operación quedó incompleta o incluyó elementos que no corresponden. Esto puede provocar que la empresa no tenga correctamente estructuradas las condiciones de la operación."
+
+        );
+
+
+        mision5();
+
+    }
+
+}
+
+
+/* =====================================================
+   MISIÓN 5
+===================================================== */
+
+function mision5(){
+
+    mision = 5;
+
+    pantalla.innerHTML = `
+
+    ${estado()}
+
+    <div class="encabezado">
+
+        <div class="icono">🔧</div>
+
+        <h2>
+        Misión 5 — Durante el contrato
+        </h2>
+
+        <p>
+
+        Pasaron varios meses y
+        <strong>${empresa}</strong>
+        está utilizando el siguiente bien:
+
+        </p>
+
+        <div class="info">
+
+        📦 <strong>${bien}</strong>
+
+        <br><br>
+
+        El contrato establece condiciones
+        que las partes deben respetar.
+
+        </div>
+
+        <p>
+
+        La empresa debe tomar una decisión.
+
+        </p>
+
+    </div>
+
+
+    <div class="botones">
+
+        <button
+        class="correcto"
+        onclick="decisionMision5(true)">
+
+        🤝 Cumplir las obligaciones
+        y respetar el contrato
+
+        </button>
+
+
+        <button
+        class="error"
+        onclick="decisionMision5(false)">
+
+        🚫 Ignorar las condiciones
+        pactadas
+
+        </button>
+
+    </div>
+
+    `;
+
+}
+
+
+function decisionMision5(correcta){
+
+    if(correcta){
+
+        puntos += 2;
+
+    }else{
+
+        registrarError(
+
+            "Misión 5 — Durante el contrato",
+
+            "Decidiste ignorar las condiciones pactadas.",
+
+            "La empresa podría incurrir en un incumplimiento de las obligaciones asumidas en el contrato."
+
+        );
+
+    }
+
+
+    mision6();
+
+}
+
+
+/* =====================================================
+   MISIÓN 6
+===================================================== */
+
+function mision6(){
+
+    mision = 6;
+
+    pantalla.innerHTML = `
+
+    ${estado()}
+
+    <div class="encabezado">
+
+        <div class="icono">🔑</div>
+
+        <h2>
+        Misión 6 — Finalización
+        </h2>
+
+        <p>
+
+        Llegó el momento de finalizar
+        la operación.
+
+        </p>
+
+        <div class="info">
+
+        📅 El plazo establecido
+        en el contrato terminó.
+
+        <br><br>
+
+        En esta simulación se contempla
+        una <strong>opción de compra</strong>.
+
+        </div>
+
+        <p>
+
+        Tomá la última decisión
+        para tu empresa.
+
+        </p>
+
+    </div>
+
+
+    <div class="botones">
+
+        <button
+        class="correcto"
+        onclick="decisionFinal(2)">
+
+        💰 Ejercer la opción de compra
+        si corresponde según el contrato
+
+        </button>
+
+
+        <button
+        onclick="decisionFinal(1)">
+
+        ↩️ Restituir el bien
+
+        </button>
+
+
+        <button
+        class="error"
+        onclick="decisionFinal(0)">
+
+        🚫 Decir que el tomador
+        automáticamente es propietario
+
+        </button>
+
+    </div>
+
+    `;
+
+}
+
+
+/* =====================================================
+   DECISIÓN FINAL
+===================================================== */
+
+function decisionFinal(valor){
+
+    if(valor === 2){
+
+        puntos += 2;
+
+    }else if(valor === 1){
+
+        puntos += 1;
+
+    }else{
+
+        registrarError(
+
+            "Misión 6 — Finalización",
+
+            "Afirmaste que el tomador es automáticamente propietario.",
+
+            "La empresa tomó una decisión incorrecta sobre la finalización de la operación, porque la propiedad no se adquiere automáticamente desde el comienzo."
+
+        );
+
+    }
+
+
+    mostrarResultado();
+
+}
+
+
+/* =====================================================
+   INFORME FINAL
+===================================================== */
+
+function mostrarResultado(){
+
+    let nivel = "";
+
+
+    if(puntos >= 10){
+
+        nivel =
+        "🏆 Excelente gestión";
+
+    }else if(puntos >= 7){
+
+        nivel =
+        "🥇 Muy buena gestión";
+
+    }else{
+
+        nivel =
+        "📚 Gestión con aspectos a mejorar";
+
+    }
+
+
+    let informeErrores = "";
+
+
+    if(erroresRegistrados.length === 0){
+
+        informeErrores = `
+
+        <div class="sin-error">
+
+        ✅ No cometiste errores.
+
+        <br><br>
+
+        Tu empresa completó correctamente
+        todas las decisiones principales.
+
+        </div>
+
+        `;
+
+    }else{
+
+        erroresRegistrados.forEach(
+        function(error, indice){
+
+            informeErrores += `
+
+            <div class="error-item">
+
+            <strong>
+            ⚠️ Error ${indice + 1}
+            </strong>
+
+            <p>
+
+            <strong>
+            📍 ${error.mision}
+            </strong>
+
+            </p>
+
+            <p>
+
+            <strong>
+            Tu decisión:
+            </strong>
+
+            ${error.decision}
+
+            </p>
+
+            <p>
+
+            <strong>
+            🏢 Consecuencia para la empresa:
+            </strong>
+
+            ${error.consecuencia}
+
+            </p>
+
+            </div>
+
+            `;
+
+        });
+
+    }
+
+
+    pantalla.innerHTML = `
+
+    <div class="final">
+
+        <div class="icono">🏆</div>
+
+        <h1>
+        INFORME FINAL
+        </h1>
+
+        <h2>
+        ${nivel}
+        </h2>
+
+        <div class="puntaje">
+
+        ${puntos}
+
+        </div>
+
+        <p>
+        puntos obtenidos
+        </p>
+
+
+        <div class="reporte">
+
+        <h3>
+        🏢 Tu empresa
+        </h3>
+
+        <p>
+        <strong>Empresa:</strong>
+        ${empresa}
+        </p>
+
+        <p>
+        <strong>Bien:</strong>
+        ${bien}
+        </p>
+
+        <p>
+        <strong>Tomador:</strong>
+        ${tomador}
+        </p>
+
+        <p>
+        <strong>Dador:</strong>
+        ${dador}
+        </p>
+
+        </div>
+
+
+        <div class="reporte">
+
+        <h3>
+        ⚠️ Tus decisiones
+        </h3>
+
+        ${informeErrores}
+
+        </div>
+
+
+        <div class="info">
+
+        <strong>
+        📊 Resumen
+        </strong>
+
+        <p>
+
+        Errores cometidos:
+        <strong>${errores}</strong>
+
+        </p>
+
+        <p>
+
+        Oportunidades utilizadas:
+        <strong>${2 - intentos}</strong>
+
+        </p>
+
+        </div>
+
+
+        <button
+        class="principal"
+        onclick="inicio()">
+
+        🔄 NUEVA SIMULACIÓN
+
+        </button>
+
+    </div>
+
+    `;
+
+}
+
+
+/* =====================================================
+   INICIAR
+===================================================== */
+
+inicio();
+
+</script>
+
+</body>
+</html>
